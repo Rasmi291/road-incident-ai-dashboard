@@ -1,0 +1,229 @@
+{
+  "name": "Road Incident High Risk Alerts",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-alert-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "hourly-alert-schedule-trigger",
+      "name": "Hourly Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        180,
+        420
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8010/automation/high-risk-alerts",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "high-risk-http-request",
+      "name": "Get High Risk Alerts From FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.summary.active_alert_count }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        },
+        "combineOperation": "any"
+      },
+      "id": "if-alerts-present",
+      "name": "IF Alerts Count Greater Than 0",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        760,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "alert-subject",
+              "name": "subject",
+              "type": "string",
+              "value": "Road Incident High Risk Alert"
+            },
+            {
+              "id": "alert-message",
+              "name": "message",
+              "type": "string",
+              "value": "High-risk incident patterns detected.\n\nActive alerts: {{$json.summary.active_alert_count}}\nHigh risk: {{$json.summary.has_high_risk_alerts}}\n\n{{($json.alerts || []).map(alert => `${alert.title} [${alert.severity}] - ${alert.message} Action: ${alert.recommended_action}`).join('\\n\\n')}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-high-risk-alert",
+      "name": "Format Alert Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1040,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "placeholder-gmail-alert",
+      "name": "Send Gmail Alert - Configure Credentials",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        140
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "PLACEHOLDER_GMAIL_CREDENTIAL_ID",
+          "name": "PLACEHOLDER_GMAIL_CREDENTIAL_NAME"
+        }
+      },
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "chatId": "PLACEHOLDER_TELEGRAM_CHAT_ID",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "id": "placeholder-telegram-alert",
+      "name": "Send Telegram Alert - Configure Credentials",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        320
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "PLACEHOLDER_TELEGRAM_CREDENTIAL_ID",
+          "name": "PLACEHOLDER_TELEGRAM_CREDENTIAL_NAME"
+        }
+      },
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get High Risk Alerts From FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hourly Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get High Risk Alerts From FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get High Risk Alerts From FastAPI": {
+      "main": [
+        [
+          {
+            "node": "IF Alerts Count Greater Than 0",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Alerts Count Greater Than 0": {
+      "main": [
+        [
+          {
+            "node": "Format Alert Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Format Alert Message": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail Alert - Configure Credentials",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Telegram Alert - Configure Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "phase3-high-risk-alert-placeholder",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "road-incident-dashboard"
+    }
+  ]
+}

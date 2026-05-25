@@ -1,0 +1,152 @@
+{
+  "name": "Road Incident Daily Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "daily-schedule-trigger",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "url": "http://127.0.0.1:8010/automation/daily-report",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "daily-report-http-request",
+      "name": "Get Daily Report From FastAPI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        500,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "report-subject",
+              "name": "subject",
+              "type": "string",
+              "value": "Road Incident Daily Report - {{$now.toFormat('yyyy-LL-dd')}}"
+            },
+            {
+              "id": "report-html",
+              "name": "html",
+              "type": "string",
+              "value": "<h2>Road Incident Daily Report</h2><p><strong>Total incidents:</strong> {{$json.report.total_incidents}}</p><p><strong>Top affected city:</strong> {{$json.report.top_affected_city}}</p><p><strong>Most common weather:</strong> {{$json.report.most_common_weather_condition}}</p><p><strong>Most common road type:</strong> {{$json.report.most_common_road_type}}</p><h3>AI Summary</h3><p>{{$json.report.ai_summary}}</p><h3>Recommendations</h3><ul>{{($json.report.ai_recommendations || []).map(item => `<li>${item}</li>`).join('')}}</ul>"
+            },
+            {
+              "id": "report-text",
+              "name": "text",
+              "type": "string",
+              "value": "Road Incident Daily Report\n\nTotal incidents: {{$json.report.total_incidents}}\nTop affected city: {{$json.report.top_affected_city}}\nMost common weather: {{$json.report.most_common_weather_condition}}\nMost common road type: {{$json.report.most_common_road_type}}\n\nAI Summary:\n{{$json.report.ai_summary}}\n\nRecommendations:\n{{($json.report.ai_recommendations || []).join('\\n- ')}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "format-daily-report",
+      "name": "Format Report Content",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        780,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {}
+      },
+      "id": "placeholder-gmail-daily-report",
+      "name": "Send Daily Report Email - Configure Credentials",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1060,
+        260
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "PLACEHOLDER_GMAIL_CREDENTIAL_ID",
+          "name": "PLACEHOLDER_GMAIL_CREDENTIAL_NAME"
+        }
+      },
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Daily Report From FastAPI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Daily Report From FastAPI": {
+      "main": [
+        [
+          {
+            "node": "Format Report Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Report Content": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Report Email - Configure Credentials",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "versionId": "phase3-daily-report-placeholder",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": [
+    {
+      "name": "road-incident-dashboard"
+    }
+  ]
+}

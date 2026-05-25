@@ -1,0 +1,9 @@
+ALTER TABLE incidents
+ADD COLUMN IF NOT EXISTS incident_id VARCHAR(100),
+ADD COLUMN IF NOT EXISTS city VARCHAR(100),
+ADD COLUMN IF NOT EXISTS road_type VARCHAR(100),
+ADD COLUMN IF NOT EXISTS weather_condition VARCHAR(100),
+ADD COLUMN IF NOT EXISTS light_condition VARCHAR(100);
+
+CREATE INDEX IF NOT EXISTS ix_incidents_incident_id
+ON incidents (incident_id);
